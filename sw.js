@@ -1,6 +1,6 @@
 // خدمة التطبيق: تحفظ واجهة الموقع ليفتح بسرعة، وتجلب أحدث نسخة عند توفر الإنترنت.
-const CACHE = 'tvlive-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const CACHE = 'tvlive-v3';
+const SHELL = ['./', './index.html', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const LIB = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 
 self.addEventListener('install', e => {
