@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بث مباشر للتلفاز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1118;--panel:#151c27;--line:#263142;--ink:#eef2f7;--mute:#98a4b6;--acc:#ff4a1c;--ok:#2ecc71;--err:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,system-ui,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.view{display:none;min-height:100vh;padding:clamp(20px,4vw,56px) max(5vw,16px)}
+.view.on{display:block}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.1;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;margin:0 0 8px}
+p{margin:0 0 14px;color:var(--mute)}
+.lead{font-size:19px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:30px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;text-align:start;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{border-color:var(--acc);transform:translateY(-3px)}
+.card svg{width:64px;height:64px}
+.card b{font-size:24px}
+.card span{color:var(--mute)}
+.back{background:none;border:0;color:var(--mute);padding:8px 0;margin-bottom:12px;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:#1d2533;color:var(--mute);font-size:15px}
+.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#e6b422;flex:none}
+.pill.ok{color:#c9f5da}.pill.ok::before{background:var(--ok)}
+.pill.err{color:#ffd0d0}.pill.err::before{background:var(--err)}
+/* TV */
+.tvwait{display:grid;place-items:center;text-align:center;min-height:calc(100vh - 120px)}
+.code{font-size:clamp(56px,13vw,150px);font-weight:800;letter-spacing:.12em;direction:ltr;line-height:1;margin:18px 0;color:#fff}
+.code span{color:var(--acc)}
+.link{direction:ltr;font-size:15px;color:var(--mute);overflow-wrap:anywhere;max-width:90vw}
+.steps{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin:22px 0;color:var(--mute)}
+.steps i{font-style:normal;color:var(--acc);font-weight:800;margin-inline-end:6px}
+#stage{position:fixed;inset:0;background:#000;display:none;z-index:5}
+#stage.on{display:block}
+#tvVid{width:100%;height:100%;object-fit:contain;background:#000}
+.hud{position:absolute;top:14px;inset-inline:14px;display:flex;gap:10px;flex-wrap:wrap;transition:opacity .4s}
+.hud.hide{opacity:0}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.stop{background:#3a1717;border-color:#6b2a2a;color:#ffd0d0}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* Sender */
+.send{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:26px;margin-top:24px;align-items:start}
+@media(max-width:820px){.send{grid-template-columns:minmax(0,1fr)}.prevbox{order:-1}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+label.l{display:block;font-weight:700;margin:0 0 8px}
+#codeIn{width:100%;font-size:34px;font-weight:800;letter-spacing:.2em;text-align:center;direction:ltr;text-transform:uppercase;background:#0c1118;border:2px solid var(--line);border-radius:14px;padding:10px;min-height:64px}
+#codeIn:focus{border-color:var(--acc);outline:0}
+.srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 18px}
+.src{min-height:56px;border-radius:12px;border:1px solid var(--line);background:#0f151f;font-weight:600;padding:8px}
+.src[aria-pressed=true]{border-color:var(--acc);background:#2a1610;color:#fff}
+select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.row .btn{flex:1 1 160px}
+.prevbox{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.prevbox video{width:100%;height:100%;object-fit:contain;display:block}
+.prevbox .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px}
+.live{position:absolute;top:12px;inset-inline-start:12px;background:var(--acc);color:#fff;font-weight:800;font-size:14px;padding:4px 12px;border-radius:8px;display:none}
+.live.on{display:block;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.live.on{animation:none}.card{transition:none}}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- الصفحة الرئيسية -->
+<section class="view" id="home">
+  <div class="wrap">
+    <h1>بث مباشر إلى شاشة التلفاز</h1>
+    <p class="lead">انقل صورة الكاميرا أو الشاشة أو مقطع فيديو إلى تلفاز في أي مكان عبر الإنترنت. افتح هذه الصفحة على التلفاز وعلى الجهاز المرسل، ثم اربطهما برمز من 6 خانات.</p>
+    <div class="grid">
+      <button class="card" id="goTV">
+        <svg viewBox="0 0 64 64" fill="none"><rect x="4" y="10" width="56" height="36" rx="5" fill="#263142"/><rect x="9" y="15" width="46" height="26" rx="2" fill="#ff4a1c"/><path d="M22 54h20M32 46v8" stroke="#98a4b6" stroke-width="4" stroke-linecap="round"/></svg>
+        <b>هذا الجهاز هو التلفاز</b>
+        <span>يعرض رمزاً ويستقبل البث بملء الشاشة.</span>
+      </button>
+      <button class="card" id="goSend">
+        <svg viewBox="0 0 64 64" fill="none"><rect x="18" y="4" width="28" height="56" rx="6" fill="#263142"/><circle cx="32" cy="30" r="9" fill="#ff4a1c"/><path d="M50 18c5 4 5 20 0 24M56 12c9 7 9 29 0 36" stroke="#98a4b6" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <b>هذا الجهاز يرسل البث</b>
+        <span>جوال أو حاسوب: كاميرا، مشاركة شاشة، أو ملف فيديو.</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- التلفاز -->
+<section class="view" id="tv">
+  <div class="wrap">
+    <button class="back" data-home>→ رجوع</button>
+    <div class="tvwait">
+      <div>
+        <span class="pill" id="tvStatus">جارٍ التحضير…</span>
+        <div class="code" id="tvCode">------</div>
+        <div class="steps">
+          <div><i>1</i>افتح هذه الصفحة على جوالك</div>
+          <div><i>2</i>اختر «يرسل البث»</div>
+          <div><i>3</i>أدخل الرمز واضغط «ابدأ البث»</div>
+        </div>
+        <div class="link" id="tvLink"></div>
+        <div class="row" style="justify-content:center">
+          <button class="btn" id="newCode" style="flex:0 1 auto">رمز جديد</button>
+          <button class="btn" id="fsWait" style="flex:0 1 auto">ملء الشاشة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="stage">
+    <video id="tvVid" autoplay playsinline muted></video>
+    <div class="hud" id="hud">
+      <button class="btn main" id="unmute">تشغيل الصوت 🔊</button>
+      <button class="btn" id="fs">ملء الشاشة</button>
+      <span class="pill ok" id="stageStatus">بث مباشر</span>
+    </div>
+  </div>
+</section>
+
+<!-- المرسل -->
+<section class="view" id="send">
+  <div class="wrap">
+    <button class="back" data-home>→ رجوع</button>
+    <h1>إرسال البث</h1>
+    <p>أدخل الرمز الظاهر على التلفاز، اختر المصدر، ثم ابدأ.</p>
+    <div class="send">
+      <div class="box">
+        <label class="l" for="codeIn">رمز التلفاز</label>
+        <input id="codeIn" maxlength="6" autocomplete="off" inputmode="latin" placeholder="ABC123">
+        <label class="l" style="margin-top:18px">المصدر</label>
+        <div class="srcs" role="group">
+          <button class="src" data-src="environment" aria-pressed="true">الكاميرا الخلفية</button>
+          <button class="src" data-src="user" aria-pressed="false">الكاميرا الأمامية</button>
+          <button class="src" data-src="screen" aria-pressed="false" id="srcScreen">مشاركة الشاشة</button>
+          <button class="src" data-src="file" aria-pressed="false">ملف فيديو</button>
+        </div>
+        <input type="file" id="fileIn" accept="video/*" class="hidden">
+        <label class="l" for="q">الجودة</label>
+        <select id="q">
+          <option value="480">منخفضة 480p — للإنترنت الضعيف</option>
+          <option value="720" selected>عالية 720p — موصى بها</option>
+          <option value="1080">كاملة 1080p — تحتاج إنترنت قوي</option>
+        </select>
+        <div class="row">
+          <button class="btn main" id="startBtn">ابدأ البث</button>
+          <button class="btn stop hidden" id="stopBtn">إيقاف</button>
+        </div>
+        <div style="margin-top:16px"><span class="pill" id="sStatus">غير متصل</span></div>
+        <p class="note" id="screenNote"></p>
+      </div>
+      <div class="prevbox">
+        <video id="prev" autoplay playsinline muted class="hidden"></video>
+        <video id="fileVid" playsinline controls loop class="hidden"></video>
+        <div class="empty" id="empty">ستظهر هنا معاينة ما يُبث</div>
+        <span class="live" id="liveTag">مباشر</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const PREFIX = 'tvlive-v1-';
+const ICE = {config:{iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  {urls:'stun:global.stun.twilio.com:3478'}
+]}};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode(){let s='';for(const x of crypto.getRandomValues(new Uint8Array(6)))s+=ALPHA[x%ALPHA.length];return s}
+function pill(el,text,kind){el.textContent=text;el.className='pill'+(kind?' '+kind:'')}
+function baseUrl(){return location.href.split('#')[0]}
+
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wake)keepAwake()});
+
+function show(id){
+  for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id===id);
+}
+function goHome(){stopSend(true);stopTV();history.replaceState(null,'',baseUrl());show('home')}
+for(const b of document.querySelectorAll('[data-home]'))b.addEventListener('click',goHome);
+$('goTV').addEventListener('click',()=>{location.hash='tv'});
+$('goSend').addEventListener('click',()=>{location.hash='send'});
+
+/* ---------------- التلفاز ---------------- */
+let tvPeer=null, tvCall=null, tvRetries=0, hudTimer=null;
+function startTV(){
+  show('tv');keepAwake();
+  let code=store.get('tvcode');
+  if(!code||code.length!==6){code=genCode();store.set('tvcode',code)}
+  setTVCode(code);connectTV(code);
+}
+function setTVCode(code){
+  $('tvCode').innerHTML=code.slice(0,3)+'<span>'+code.slice(3)+'</span>';
+  $('tvLink').textContent='رابط مباشر للمرسل: '+baseUrl()+'#send-'+code;
+}
+function connectTV(code){
+  if(tvPeer){try{tvPeer.destroy()}catch(e){}}
+  if(typeof Peer==='undefined'){pill($('tvStatus'),'تعذّر تحميل مكتبة الاتصال — تحقق من الإنترنت','err');return}
+  pill($('tvStatus'),'جارٍ الاتصال بالخادم…');
+  const p=new Peer(PREFIX+code,ICE);tvPeer=p;
+  p.on('open',()=>{tvRetries=0;pill($('tvStatus'),'جاهز — بانتظار المرسل','ok')});
+  p.on('call',call=>{
+    if(tvCall){try{tvCall.close()}catch(e){}}
+    tvCall=call;call.answer();
+    pill($('tvStatus'),'وصل اتصال… جارٍ استقبال الصورة');
+    call.on('stream',s=>playTV(s));
+    call.on('close',()=>{if(tvCall===call)endTV()});
+    call.on('error',()=>{if(tvCall===call)endTV()});
+    watchPC(call,st=>{
+      if(st==='failed')pill($('tvStatus'),'تعذّر الربط المباشر بين الشبكتين — جرّب شبكة أخرى للمرسل','err');
+      if(st==='disconnected'&&tvCall===call)$('stageStatus').textContent='ضعف في الاتصال…';
+      if(st==='connected')$('stageStatus').textContent='بث مباشر';
+    });
+  });
+  p.on('disconnected',()=>{if(p.destroyed)return;pill($('tvStatus'),'انقطع الاتصال بالخادم، إعادة المحاولة…','err');setTimeout(()=>{if(!p.destroyed)p.reconnect()},3000)});
+  p.on('error',e=>{
+    if(tvPeer!==p)return;
+    if(e.type==='unavailable-id'){
+      tvRetries++;
+      if(tvRetries<=4){pill($('tvStatus'),'الرمز ما زال محجوزاً من جلسة سابقة، انتظر…');setTimeout(()=>connectTV(code),6000)}
+      else{const c=genCode();store.set('tvcode',c);setTVCode(c);tvRetries=0;connectTV(c)}
+    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){
+      pill($('tvStatus'),'مشكلة في الشبكة، إعادة المحاولة…','err');setTimeout(()=>{if(tvPeer===p)connectTV(code)},5000);
+    }else pill($('tvStatus'),'خطأ: '+e.type,'err');
+  });
+}
+function playTV(s){
+  const v=$('tvVid');v.srcObject=s;v.muted=true;
+  $('unmute').classList.remove('hidden');
+  $('stage').classList.add('on');
+  v.play().catch(()=>{});
+  bumpHud();
+}
+function endTV(){
+  tvCall=null;$('stage').classList.remove('on');$('tvVid').srcObject=null;
+  if(tvPeer&&!tvPeer.destroyed)pill($('tvStatus'),'انتهى البث — بانتظار المرسل','ok');
+}
+function stopTV(){if(tvCall){try{tvCall.close()}catch(e){}}tvCall=null;if(tvPeer){try{tvPeer.destroy()}catch(e){}}tvPeer=null;$('stage').classList.remove('on')}
+function bumpHud(){const h=$('hud');h.classList.remove('hide');clearTimeout(hudTimer);hudTimer=setTimeout(()=>h.classList.add('hide'),4000)}
+$('stage').addEventListener('pointermove',bumpHud);
+$('stage').addEventListener('click',bumpHud);
+document.addEventListener('keydown',e=>{if($('stage').classList.contains('on'))bumpHud()});
+$('unmute').addEventListener('click',()=>{const v=$('tvVid');v.muted=false;v.play().catch(()=>{});$('unmute').classList.add('hidden')});
+function fullscreen(){const d=document.documentElement;try{if(!document.fullscreenElement)(d.requestFullscreen||d.webkitRequestFullscreen).call(d);else document.exitFullscreen()}catch(e){}}
+$('fs').addEventListener('click',fullscreen);
+$('fsWait').addEventListener('click',fullscreen);
+$('newCode').addEventListener('click',()=>{const c=genCode();store.set('tvcode',c);setTVCode(c);tvRetries=0;connectTV(c)});
+
+/* ---------------- المرسل ---------------- */
+let sPeer=null, sCall=null, stream=null, src='environment', live=false, pcTimer=null;
+const canScreen=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+if(!canScreen){$('srcScreen').disabled=true;$('screenNote').textContent='مشاركة الشاشة غير مدعومة في متصفح الجوال؛ استخدمها من حاسوب (Chrome أو Edge). على الجوال استعمل الكاميرا أو ملف فيديو.'}
+
+function startSendView(code){
+  show('send');
+  $('codeIn').value=(code||store.get('lastcode')||'').toUpperCase();
+}
+$('codeIn').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)});
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')startSend()});
+
+for(const b of document.querySelectorAll('.src'))b.addEventListener('click',async()=>{
+  if(b.disabled)return;
+  const next=b.dataset.src;
+  if(next==='file'){$('fileIn').click();return}
+  selectSrc(next);
+  if(live)await switchSource();
+});
+function selectSrc(s){src=s;for(const b of document.querySelectorAll('.src'))b.setAttribute('aria-pressed',b.dataset.src===s)}
+$('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const v=$('fileVid');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);
+  v.dataset.url=URL.createObjectURL(f);v.src=v.dataset.url;
+  selectSrc('file');showPreview();
+  if(live)await switchSource();
+});
+
+function dims(){const q=$('q').value;return q==='1080'?[1920,1080]:q==='480'?[854,480]:[1280,720]}
+async function getStream(){
+  const [w,h]=dims();
+  if(src==='screen')return navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:30}},audio:true});
+  if(src==='file'){
+    const v=$('fileVid');if(!v.src)throw {name:'NoFile'};
+    await v.play();
+    const cs=v.captureStream||v.mozCaptureStream;
+    if(!cs)throw {name:'NoCapture'};
+    return cs.call(v);
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw {name:'NoMedia'};
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:src,width:{ideal:w},height:{ideal:h}},audio:{echoCancellation:true,noiseSuppression:true}});
+}
+function errMsg(e){
+  const n=e&&e.name;
+  if(n==='NotAllowedError')return 'تم رفض الإذن — اسمح للمتصفح بالوصول ثم أعد المحاولة';
+  if(n==='NotFoundError'||n==='OverconstrainedError')return 'لم يُعثر على هذه الكاميرا في الجهاز';
+  if(n==='NoFile')return 'اختر ملف فيديو أولاً';
+  if(n==='NoCapture')return 'هذا المتصفح لا يدعم بث ملفات الفيديو — جرّب Chrome';
+  if(n==='NoMedia')return 'الصفحة تحتاج رابط https حتى تعمل الكاميرا';
+  return 'تعذّر تشغيل المصدر'+(n?' ('+n+')':'');
+}
+function showPreview(){
+  const file=src==='file';
+  $('fileVid').classList.toggle('hidden',!file);
+  $('prev').classList.toggle('hidden',file||!stream);
+  $('empty').classList.toggle('hidden',file||!!stream);
+}
+function watchPC(call,cb){
+  let last='';const t=setInterval(()=>{
+    const pc=call.peerConnection;if(!pc)return;
+    const st=pc.connectionState||pc.iceConnectionState;
+    if(st!==last){last=st;cb(st)}
+    if(st==='closed')clearInterval(t);
+  },700);
+  call.on('close',()=>clearInterval(t));
+  return t;
+}
+async function startSend(){
+  if(live)return;
+  const code=$('codeIn').value.trim().toUpperCase();
+  if(code.length!==6){pill($('sStatus'),'أدخل رمز التلفاز المكوّن من 6 خانات','err');$('codeIn').focus();return}
+  if(typeof Peer==='undefined'){pill($('sStatus'),'تعذّر تحميل مكتبة الاتصال — تحقق من الإنترنت','err');return}
+  store.set('lastcode',code);
+  $('startBtn').disabled=true;
+  try{stream=await getStream()}catch(e){pill($('sStatus'),errMsg(e),'err');$('startBtn').disabled=false;return}
+  attachStream();
+  live=true;keepAwake();
+  $('startBtn').classList.add('hidden');$('startBtn').disabled=false;$('stopBtn').classList.remove('hidden');
+  pill($('sStatus'),'جارٍ البحث عن التلفاز…');
+  const p=new Peer(ICE);sPeer=p;
+  p.on('open',()=>{
+    const call=p.call(PREFIX+code,stream);sCall=call;
+    if(!call){pill($('sStatus'),'تعذّر بدء الاتصال','err');return}
+    pcTimer=watchPC(call,st=>{
+      if(st==='connected'){pill($('sStatus'),'البث يظهر الآن على التلفاز','ok');$('liveTag').classList.add('on')}
+      else if(st==='disconnected'){pill($('sStatus'),'ضعف في الاتصال… جارٍ الاسترجاع','err');$('liveTag').classList.remove('on')}
+      else if(st==='failed'){pill($('sStatus'),'تعذّر الربط المباشر بين الشبكتين — جرّب بيانات الجوال أو شبكة أخرى','err');$('liveTag').classList.remove('on')}
+      else if(st==='connecting'||st==='checking')pill($('sStatus'),'جارٍ الربط مع التلفاز…');
+    });
+    call.on('close',()=>{if(sCall===call){stopSend(true);pill($('sStatus'),'أُغلق البث من جهة التلفاز')}});
+  });
+  p.on('error',e=>{
+    if(sPeer!==p)return;
+    const msg=e.type==='peer-unavailable'?'لم يُعثر على التلفاز — تأكد من الرمز وأن صفحة التلفاز مفتوحة':
+      ['network','server-error','socket-error','socket-closed'].includes(e.type)?'مشكلة في الاتصال بالإنترنت':'خطأ: '+e.type;
+    stopSend(true);pill($('sStatus'),msg,'err');
+  });
+}
+function attachStream(){
+  if(src!=='file'){$('prev').srcObject=stream}
+  showPreview();
+  const vt=stream.getVideoTracks()[0];
+  if(vt)vt.addEventListener('ended',()=>{if(src==='screen'&&live)stopSend()});
+}
+async function switchSource(){
+  let ns;try{ns=await getStream()}catch(e){pill($('sStatus'),errMsg(e),'err');return}
+  const pc=sCall&&sCall.peerConnection;
+  if(pc){
+    for(const kind of ['video','audio']){
+      const nt=ns.getTracks().find(t=>t.kind===kind);
+      const sender=pc.getSenders().find(s=>s.track&&s.track.kind===kind);
+      if(nt&&sender){try{await sender.replaceTrack(nt)}catch(e){}}
+    }
+  }
+  const old=stream;stream=ns;attachStream();
+  if(old&&old!==ns)for(const t of old.getTracks())if(!ns.getTracks().includes(t))t.stop();
+}
+function stopSend(silent){
+  const wasLive=live;live=false;
+  clearInterval(pcTimer);
+  if(sCall){const c=sCall;sCall=null;try{c.close()}catch(e){}}
+  if(sPeer){const p=sPeer;sPeer=null;try{p.destroy()}catch(e){}}
+  if(stream){if(src!=='file')for(const t of stream.getTracks())t.stop();stream=null}
+  if(src==='file')$('fileVid').pause();
+  $('prev').srcObject=null;showPreview();
+  $('liveTag').classList.remove('on');
+  $('startBtn').classList.remove('hidden');$('stopBtn').classList.add('hidden');
+  if(wake){try{wake.release()}catch(e){}wake=null}
+  if(!silent&&wasLive)pill($('sStatus'),'تم إيقاف البث');
+}
+$('startBtn').addEventListener('click',startSend);
+$('stopBtn').addEventListener('click',()=>stopSend());
+window.addEventListener('beforeunload',()=>{stopSend(true);stopTV()});
+
+/* ---------------- التوجيه ---------------- */
+function route(){
+  const h=location.hash.slice(1);
+  if(h==='tv'){stopSend(true);startTV()}
+  else if(h==='send'||h.startsWith('send-')){stopTV();startSendView(h.slice(5))}
+  else{stopSend(true);stopTV();show('home')}
+}
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
