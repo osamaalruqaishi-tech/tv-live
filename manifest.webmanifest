@@ -1,0 +1,24 @@
+{
+  "name": "بث مباشر للتلفاز",
+  "short_name": "بث التلفاز",
+  "description": "انقل صورة الكاميرا أو الشاشة أو الفيديو إلى تلفاز في أي مكان عبر الإنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1118",
+  "theme_color": "#0c1118",
+  "categories": ["entertainment", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "إرسال البث", "short_name": "إرسال", "url": "./#send", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "وضع التلفاز", "short_name": "تلفاز", "url": "./#tv", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
