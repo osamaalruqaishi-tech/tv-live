@@ -75,6 +75,16 @@ label.l{display:block;font-weight:700;margin:0 0 8px}
 .cst{font-size:14px;color:var(--mute);min-height:0;margin-top:4px;padding-inline-start:4px}
 .cst:empty{display:none}
 .cst.ok{color:var(--ok)}.cst.err{color:var(--err)}
+.join{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px auto 6px;max-width:560px}
+.join .codeIn{flex:1 1 260px;font-size:clamp(34px,6vw,54px);min-height:80px}
+.join .btn{flex:0 0 auto;min-width:140px;font-size:22px}
+.room{background:#0c1118;border:2px solid var(--line);border-radius:16px;padding:6px 10px;text-align:center}
+.room .code{font-size:clamp(46px,11vw,66px);margin:6px 0}
+.tvurl{direction:ltr;unicode-bidi:isolate;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+.tvlist{display:grid;gap:8px;margin-bottom:6px}
+.tvrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#0f151f;border:1px solid var(--line);color:var(--mute);font-size:15px}
+.tvrow.ok{border-color:#2f4a3a}.tvrow.ok span{color:var(--ok)}
+.tvrow.err span{color:var(--err)}
 .add{width:100%;min-height:48px;border-radius:14px;border:2px dashed var(--line);background:none;color:var(--mute);font-weight:700;margin-bottom:6px}
 .add:hover{border-color:var(--acc);color:var(--ink)}
 .srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 18px}
@@ -112,7 +122,7 @@ select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line
       <button class="card" id="goTV">
         <svg viewBox="0 0 64 64" fill="none"><rect x="4" y="10" width="56" height="36" rx="5" fill="#263142"/><rect x="9" y="15" width="46" height="26" rx="2" fill="#ff4a1c"/><path d="M22 54h20M32 46v8" stroke="#98a4b6" stroke-width="4" stroke-linecap="round"/></svg>
         <b>هذا الجهاز هو التلفاز</b>
-        <span>يعرض رمزاً ويستقبل البث بملء الشاشة.</span>
+        <span>أدخل رمز البث مرة واحدة، ويستقبل بملء الشاشة.</span>
       </button>
       <button class="card" id="goSend">
         <svg viewBox="0 0 64 64" fill="none"><rect x="18" y="4" width="28" height="56" rx="6" fill="#263142"/><circle cx="32" cy="30" r="9" fill="#ff4a1c"/><path d="M50 18c5 4 5 20 0 24M56 12c9 7 9 29 0 36" stroke="#98a4b6" stroke-width="3.5" stroke-linecap="round"/></svg>
@@ -136,17 +146,23 @@ select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line
     <div class="tvwait">
       <div>
         <span class="pill" id="tvStatus">جارٍ التحضير…</span>
-        <div class="code" id="tvCode">------</div>
+        <form class="join" id="joinForm" autocomplete="off">
+          <input id="joinIn" class="codeIn" maxlength="6" autocapitalize="characters" spellcheck="false" placeholder="رمز البث" aria-label="رمز البث">
+          <button class="btn main" type="submit">دخول</button>
+        </form>
+        <div id="joined" class="hidden">
+          <div class="code" id="tvCode">------</div>
+          <div class="row" style="justify-content:center">
+            <button class="btn" id="chgCode" style="flex:0 1 auto">تغيير الرمز</button>
+            <button class="btn" id="fsWait" style="flex:0 1 auto">ملء الشاشة</button>
+          </div>
+        </div>
         <div class="steps">
-          <div><i>1</i>افتح هذه الصفحة على جوالك</div>
-          <div><i>2</i>اختر «يرسل البث»</div>
-          <div><i>3</i>أدخل الرمز واضغط «ابدأ البث»</div>
+          <div><i>1</i>على الجوال افتح الموقع واختر «يرسل البث»</div>
+          <div><i>2</i>أدخل هنا الرمز الظاهر على الجوال</div>
+          <div><i>3</i>اضغط «ابدأ البث» من الجوال</div>
         </div>
-        <div class="link" id="tvLink"></div>
-        <div class="row" style="justify-content:center">
-          <button class="btn" id="newCode" style="flex:0 1 auto">رمز جديد</button>
-          <button class="btn" id="fsWait" style="flex:0 1 auto">ملء الشاشة</button>
-        </div>
+        <p class="note">هذا التلفاز يتذكّر الرمز، ويفتح على وضع الاستقبال مباشرة في المرة القادمة.</p>
       </div>
     </div>
   </div>
@@ -165,12 +181,15 @@ select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line
   <div class="wrap">
     <button class="back" data-home>→ رجوع</button>
     <h1>إرسال البث</h1>
-    <p>أدخل الرمز الظاهر على التلفاز، اختر المصدر، ثم ابدأ.</p>
+    <p>أدخل هذا الرمز على كل تلفاز تريد البث إليه، ثم اختر المصدر وابدأ.</p>
     <div class="send">
       <div class="box">
-        <label class="l" id="codesLbl">رمز التلفاز</label>
-        <div id="codes"></div>
-        <button class="add" id="addCode" type="button">+ إضافة شاشة أخرى</button>
+        <label class="l">رمز البث — نفسه لكل الشاشات</label>
+        <div class="room"><div class="code" id="roomCode">------</div></div>
+        <p class="note" style="margin-top:10px">على التلفاز افتح: <span class="tvurl" id="tvUrl"></span></p>
+        <button class="btn" id="newRoom" type="button" style="width:100%;margin-bottom:18px">رمز جديد</button>
+        <label class="l">الشاشات المتصلة <span id="tvCount">(0 من 3)</span></label>
+        <div class="tvlist" id="tvList"></div>
         <p class="note hidden" id="multiNote" style="margin-top:4px">كل شاشة إضافية تستهلك من سرعة الرفع عندك. مع 3 شاشات يُفضّل اختيار جودة 720p أو أقل.</p>
         <label class="l" style="margin-top:18px">المصدر</label>
         <div class="srcs" role="group">
@@ -229,52 +248,95 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function show(id){
   for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id===id);
 }
-function goHome(){stopSend(true);stopTV();history.replaceState(null,'',baseUrl());show('home')}
+function goHome(){leaveSend();stopTV();store.set('role','');history.replaceState(null,'',baseUrl());show('home')}
 for(const b of document.querySelectorAll('[data-home]'))b.addEventListener('click',goHome);
 $('goTV').addEventListener('click',()=>{location.hash='tv'});
 $('goSend').addEventListener('click',()=>{location.hash='send'});
 
 /* ---------------- التلفاز ---------------- */
-let tvPeer=null, tvCall=null, tvRetries=0, hudTimer=null;
-function startTV(){
-  show('tv');keepAwake();
-  let code=store.get('tvcode');
-  if(!code||code.length!==6){code=genCode();store.set('tvcode',code)}
-  setTVCode(code);connectTV(code);
+let tvPeer=null, tvConn=null, tvCall=null, tvCode='', tvTimer=null, tvFull=false, hudTimer=null;
+const clean=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+function setBig(el,code){el.innerHTML=code.slice(0,3)+'<span>'+code.slice(3)+'</span>'}
+function startTV(code){
+  show('tv');keepAwake();store.set('role','tv');
+  code=clean(code||store.get('joincode'));
+  if(code.length===6)joinTV(code);else showJoin();
 }
-function setTVCode(code){
-  $('tvCode').innerHTML=code.slice(0,3)+'<span>'+code.slice(3)+'</span>';
-  $('tvLink').textContent='رابط مباشر للمرسل: '+baseUrl()+'#send-'+code;
+function showJoin(){
+  stopTV();
+  $('joinForm').classList.remove('hidden');$('joined').classList.add('hidden');
+  $('joinIn').value=store.get('joincode')||'';
+  pill($('tvStatus'),'أدخل رمز البث الظاهر على جوال المرسل');
+  setTimeout(()=>$('joinIn').focus(),60);
 }
-function connectTV(code){
-  if(tvPeer){try{tvPeer.destroy()}catch(e){}}
+$('joinIn').addEventListener('input',e=>{e.target.value=clean(e.target.value)});
+$('joinForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const c=clean($('joinIn').value);
+  if(c.length!==6){pill($('tvStatus'),'الرمز يتكوّن من 6 خانات','err');$('joinIn').focus();return}
+  joinTV(c);
+});
+$('chgCode').addEventListener('click',showJoin);
+function joinTV(code){
+  tvCode=code;tvFull=false;store.set('joincode',code);
+  $('joinForm').classList.add('hidden');$('joined').classList.remove('hidden');
+  setBig($('tvCode'),code);
+  ensureTVPeer();
+}
+function retryTV(ms){
+  clearTimeout(tvTimer);
+  tvTimer=setTimeout(()=>{if(!tvCode||tvFull)return;if(tvPeer&&tvPeer.open)dialTV();else ensureTVPeer()},ms);
+}
+function ensureTVPeer(){
   if(typeof Peer==='undefined'){pill($('tvStatus'),'تعذّر تحميل مكتبة الاتصال — تحقق من الإنترنت','err');return}
-  pill($('tvStatus'),'جارٍ الاتصال بالخادم…');
-  const p=new Peer(PREFIX+code,ICE);tvPeer=p;
-  p.on('open',()=>{tvRetries=0;pill($('tvStatus'),'جاهز — بانتظار المرسل','ok')});
+  if(tvPeer&&!tvPeer.destroyed&&tvPeer.open){dialTV();return}
+  if(tvPeer){try{tvPeer.destroy()}catch(e){}}
+  pill($('tvStatus'),'جارٍ الاتصال…');
+  const p=new Peer(ICE);tvPeer=p;
+  p.on('open',()=>{if(tvPeer===p)dialTV()});
   p.on('call',call=>{
+    if(tvPeer!==p||call.peer!==PREFIX+tvCode){try{call.close()}catch(e){}return}
     if(tvCall){try{tvCall.close()}catch(e){}}
     tvCall=call;call.answer();
-    pill($('tvStatus'),'وصل اتصال… جارٍ استقبال الصورة');
+    pill($('tvStatus'),'جارٍ استقبال الصورة…','ok');
     call.on('stream',s=>playTV(s));
     call.on('close',()=>{if(tvCall===call)endTV()});
     call.on('error',()=>{if(tvCall===call)endTV()});
     watchPC(call,st=>{
+      if(tvCall!==call)return;
       if(st==='failed')pill($('tvStatus'),'تعذّر الربط المباشر بين الشبكتين — جرّب شبكة أخرى للمرسل','err');
-      if(st==='disconnected'&&tvCall===call)$('stageStatus').textContent='ضعف في الاتصال…';
+      if(st==='disconnected')$('stageStatus').textContent='ضعف في الاتصال…';
       if(st==='connected')$('stageStatus').textContent='بث مباشر';
     });
   });
-  p.on('disconnected',()=>{if(p.destroyed)return;pill($('tvStatus'),'انقطع الاتصال بالخادم، إعادة المحاولة…','err');setTimeout(()=>{if(!p.destroyed)p.reconnect()},3000)});
+  p.on('disconnected',()=>{if(p.destroyed||tvPeer!==p)return;setTimeout(()=>{if(!p.destroyed)p.reconnect()},3000)});
   p.on('error',e=>{
     if(tvPeer!==p)return;
-    if(e.type==='unavailable-id'){
-      tvRetries++;
-      if(tvRetries<=4){pill($('tvStatus'),'الرمز ما زال محجوزاً من جلسة سابقة، انتظر…');setTimeout(()=>connectTV(code),6000)}
-      else{const c=genCode();store.set('tvcode',c);setTVCode(c);tvRetries=0;connectTV(c)}
-    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){
-      pill($('tvStatus'),'مشكلة في الشبكة، إعادة المحاولة…','err');setTimeout(()=>{if(tvPeer===p)connectTV(code)},5000);
+    if(e.type==='peer-unavailable'){pill($('tvStatus'),'بانتظار المرسل — افتح صفحة «يرسل البث» على الجوال');retryTV(4000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){
+      pill($('tvStatus'),'مشكلة في الشبكة، إعادة المحاولة…','err');
+      try{p.destroy()}catch(x){}tvPeer=null;retryTV(5000);
     }else pill($('tvStatus'),'خطأ: '+e.type,'err');
+  });
+}
+function dialTV(){
+  if(!tvCode||!tvPeer||!tvPeer.open)return;
+  if(tvConn){const o=tvConn;tvConn=null;try{o.close()}catch(e){}}
+  const c=tvPeer.connect(PREFIX+tvCode,{reliable:true});tvConn=c;
+  if(!c)return;
+  c.on('open',()=>{if(tvConn===c&&!tvCall)pill($('tvStatus'),'متصل بالمرسل — بانتظار بدء البث','ok')});
+  c.on('data',d=>{
+    if(tvConn!==c||!d)return;
+    if(d.t==='full'){
+      tvFull=true;pill($('tvStatus'),'اكتمل العدد: المرسل يقبل 3 شاشات كحد أقصى','err');
+      setTimeout(()=>{if(tvFull){tvFull=false;retryTV(0)}},20000);
+    }else if(d.t==='hello'&&!tvCall)pill($('tvStatus'),d.live?'متصل — جارٍ استقبال الصورة…':'متصل بالمرسل — بانتظار بدء البث','ok');
+    else if(d.t==='stopped'){endTV();pill($('tvStatus'),'توقّف البث — بانتظار المرسل','ok')}
+  });
+  c.on('close',()=>{
+    if(tvConn!==c)return;
+    tvConn=null;endTV();
+    if(!tvFull){pill($('tvStatus'),'انقطع الاتصال بالمرسل — إعادة المحاولة…');retryTV(3000)}
   });
 }
 function playTV(s){
@@ -285,105 +347,136 @@ function playTV(s){
   bumpHud();
 }
 function endTV(){
-  tvCall=null;$('stage').classList.remove('on');$('tvVid').srcObject=null;
-  if(tvPeer&&!tvPeer.destroyed)pill($('tvStatus'),'انتهى البث — بانتظار المرسل','ok');
+  if(tvCall){const c=tvCall;tvCall=null;try{c.close()}catch(e){}}
+  $('stage').classList.remove('on');$('tvVid').srcObject=null;
 }
-function stopTV(){if(tvCall){try{tvCall.close()}catch(e){}}tvCall=null;if(tvPeer){try{tvPeer.destroy()}catch(e){}}tvPeer=null;$('stage').classList.remove('on')}
+function stopTV(){
+  clearTimeout(tvTimer);tvCode='';endTV();
+  if(tvConn){const c=tvConn;tvConn=null;try{c.close()}catch(e){}}
+  if(tvPeer){const p=tvPeer;tvPeer=null;try{p.destroy()}catch(e){}}
+}
 function bumpHud(){const h=$('hud');h.classList.remove('hide');clearTimeout(hudTimer);hudTimer=setTimeout(()=>h.classList.add('hide'),4000)}
 $('stage').addEventListener('pointermove',bumpHud);
 $('stage').addEventListener('click',bumpHud);
-document.addEventListener('keydown',e=>{if($('stage').classList.contains('on'))bumpHud()});
+document.addEventListener('keydown',()=>{if($('stage').classList.contains('on'))bumpHud()});
 $('unmute').addEventListener('click',()=>{const v=$('tvVid');v.muted=false;v.play().catch(()=>{});$('unmute').classList.add('hidden')});
 function fullscreen(){const d=document.documentElement;try{if(!document.fullscreenElement)(d.requestFullscreen||d.webkitRequestFullscreen).call(d);else document.exitFullscreen()}catch(e){}}
 $('fs').addEventListener('click',fullscreen);
 $('fsWait').addEventListener('click',fullscreen);
-$('newCode').addEventListener('click',()=>{const c=genCode();store.set('tvcode',c);setTVCode(c);tvRetries=0;connectTV(c)});
+function watchPC(call,cb){
+  let last='';const t=setInterval(()=>{
+    const pc=call.peerConnection;if(!pc)return;
+    const st=pc.connectionState||pc.iceConnectionState;
+    if(st!==last){last=st;cb(st)}
+    if(st==='closed')clearInterval(t);
+  },700);
+  call.on('close',()=>clearInterval(t));
+  return t;
+}
 
 /* ---------------- المرسل ---------------- */
-let sPeer=null, stream=null, src='environment', live=false, rows=[];
+let sPeer=null, stream=null, src='environment', live=false, tvs=[], room='', roomTries=0;
 const MAX=3;
 const canScreen=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 if(!canScreen){$('srcScreen').disabled=true;$('screenNote').textContent='مشاركة الشاشة غير مدعومة في متصفح الجوال؛ استخدمها من حاسوب (Chrome أو Edge). على الجوال استعمل الكاميرا أو ملف فيديو.'}
-
-function startSendView(code){
+function tvUrl(){
+  const b=baseUrl().replace(/index\.html$/,'');
+  return (b.endsWith('/')?b:b+'/')+'tv';
+}
+function startSendView(){
   show('send');
-  rows=[];$('codes').innerHTML='';
-  let saved=[];try{saved=JSON.parse(store.get('lastcodes')||'[]')}catch(e){}
-  if(!Array.isArray(saved)||!saved.length)saved=[store.get('lastcode')||''];
-  const list=code?[code]:saved.slice(0,MAX);
-  for(const c of list)addRow(String(c||''));
+  $('tvUrl').textContent=tvUrl().replace(/^https?:\/\//,'');
+  room=clean(store.get('roomcode'));
+  if(room.length!==6){room=genCode();store.set('roomcode',room)}
+  setBig($('roomCode'),room);
+  if(!sPeer||sPeer.destroyed)openRoom();
+  renderTVs();updateOverall();
 }
-function addRow(val){
-  if(rows.length>=MAX)return null;
-  const el=document.createElement('div');el.className='crow';
-  el.innerHTML='<div class="cline"><input class="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"><button class="rm" type="button">✕</button></div><div class="cst"></div>';
-  const r={el,inp:el.querySelector('input'),st:el.querySelector('.cst'),code:'',call:null,timer:null,ok:false};
-  r.inp.value=val.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-  r.inp.addEventListener('input',()=>{
-    r.inp.value=r.inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-    if(r.st.classList.contains('err'))rowStatus(r,'');
-    if(live&&r.inp.value.length===6&&!r.call)connectRow(r);
+function openRoom(){
+  if(typeof Peer==='undefined'){pill($('sStatus'),'تعذّر تحميل مكتبة الاتصال — تحقق من الإنترنت','err');return}
+  if(sPeer){try{sPeer.destroy()}catch(e){}}
+  tvs=[];renderTVs();
+  pill($('sStatus'),'جارٍ تجهيز الرمز…');
+  const p=new Peer(PREFIX+room,ICE);sPeer=p;
+  p.on('open',()=>{if(sPeer!==p)return;roomTries=0;updateOverall()});
+  p.on('connection',conn=>onTV(conn));
+  p.on('disconnected',()=>{if(p.destroyed||sPeer!==p)return;setTimeout(()=>{if(!p.destroyed)p.reconnect()},3000)});
+  p.on('error',e=>{
+    if(sPeer!==p)return;
+    if(e.type==='unavailable-id'){
+      roomTries++;
+      if(roomTries<=3){pill($('sStatus'),'الرمز ما زال محجوزاً من جلسة سابقة، انتظر قليلاً…');setTimeout(()=>{if(sPeer===p)openRoom()},6000)}
+      else{roomTries=0;room=genCode();store.set('roomcode',room);setBig($('roomCode'),room);openRoom()}
+    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){
+      pill($('sStatus'),'مشكلة في الاتصال بالإنترنت، إعادة المحاولة…','err');setTimeout(()=>{if(sPeer===p)openRoom()},5000);
+    }else if(e.type!=='peer-unavailable')pill($('sStatus'),'خطأ: '+e.type,'err');
   });
-  r.inp.addEventListener('keydown',e=>{if(e.key==='Enter'){if(live)connectRow(r);else startSend()}});
-  el.querySelector('.rm').addEventListener('click',()=>removeRow(r));
-  rows.push(r);$('codes').appendChild(el);refreshRows();
-  return r;
 }
-function removeRow(r){
-  closeRow(r);r.el.remove();rows=rows.filter(x=>x!==r);
-  if(!rows.length)addRow('');
-  refreshRows();
-  if(live){if(!rows.some(x=>x.call)){stopSend();pill($('sStatus'),'تم إيقاف البث')}else updateOverall()}
-}
-function refreshRows(){
-  const many=rows.length>1;
-  rows.forEach((r,i)=>{
-    r.inp.setAttribute('aria-label','رمز الشاشة '+(i+1));
-    const rm=r.el.querySelector('.rm');rm.classList.toggle('hidden',!many);rm.setAttribute('aria-label','حذف الشاشة '+(i+1));
+function onTV(conn){
+  conn.on('open',()=>{
+    if(tvs.length>=MAX){try{conn.send({t:'full'})}catch(e){}setTimeout(()=>{try{conn.close()}catch(e){}},800);return}
+    const tv={conn,id:conn.peer,call:null,ok:false,st:'',timer:null};
+    tvs.push(tv);
+    try{conn.send({t:'hello',live})}catch(e){}
+    if(live)callTV(tv);
+    renderTVs();updateOverall();
   });
-  $('codesLbl').textContent=many?'رموز التلفزيونات ('+rows.length+' من '+MAX+')':'رمز التلفاز';
-  $('addCode').classList.toggle('hidden',rows.length>=MAX);
-  $('multiNote').classList.toggle('hidden',!many);
+  conn.on('close',()=>dropTV(conn));
+  conn.on('error',()=>dropTV(conn));
 }
-$('addCode').addEventListener('click',()=>{const r=addRow('');if(r)r.inp.focus()});
-function rowStatus(r,text,kind){r.st.textContent=text;r.st.className='cst'+(kind?' '+kind:'')}
-function closeRow(r){
-  clearInterval(r.timer);r.timer=null;r.ok=false;
-  if(r.call){const c=r.call;r.call=null;try{c.close()}catch(e){}}
-  r.inp.readOnly=false;
+function dropTV(conn){
+  const tv=tvs.find(x=>x.conn===conn);if(!tv)return;
+  closeCall(tv);tvs=tvs.filter(x=>x!==tv);renderTVs();updateOverall();
 }
-function connectRow(r){
-  const code=r.inp.value.trim().toUpperCase();
-  if(code.length!==6){rowStatus(r,'أدخل الرمز المكوّن من 6 خانات','err');return}
-  if(rows.some(x=>x!==r&&x.call&&x.code===code)){rowStatus(r,'هذا الرمز مضاف مسبقاً','err');return}
-  if(!sPeer||!sPeer.open||!stream)return;
-  closeRow(r);r.code=code;
-  const call=sPeer.call(PREFIX+code,stream);
-  if(!call){rowStatus(r,'تعذّر بدء الاتصال','err');return}
-  r.call=call;r.inp.readOnly=true;rowStatus(r,'جارٍ البحث عن التلفاز…');
-  r.timer=watchPC(call,st=>{
-    if(r.call!==call)return;
-    if(st==='connected'){r.ok=true;rowStatus(r,'متصل — الصورة تظهر على هذه الشاشة','ok')}
-    else if(st==='disconnected'){r.ok=false;rowStatus(r,'ضعف في الاتصال… جارٍ الاسترجاع','err')}
-    else if(st==='failed'){r.ok=false;rowStatus(r,'تعذّر الربط بين الشبكتين — جرّب شبكة أخرى','err')}
-    else if(st==='connecting'||st==='checking')rowStatus(r,'جارٍ الربط مع التلفاز…');
-    updateOverall();
-  });
+function closeCall(tv){
+  clearInterval(tv.timer);tv.timer=null;tv.ok=false;tv.st='';
+  if(tv.call){const c=tv.call;tv.call=null;try{c.close()}catch(e){}}
+}
+function callTV(tv){
+  if(!stream||!sPeer||!sPeer.open)return;
+  closeCall(tv);
+  const call=sPeer.call(tv.id,stream);if(!call)return;
+  tv.call=call;
+  tv.timer=watchPC(call,st=>{if(tv.call!==call)return;tv.st=st;tv.ok=st==='connected';renderTVs();updateOverall()});
   call.on('close',()=>{
-    if(r.call!==call)return;
-    closeRow(r);rowStatus(r,'أُغلق البث من جهة هذا التلفاز','err');
-    if(live&&!rows.some(x=>x.call)){stopSend(true);pill($('sStatus'),'أُغلق البث من جهة التلفاز')}
-    else updateOverall();
+    if(tv.call!==call)return;
+    closeCall(tv);renderTVs();updateOverall();
+    setTimeout(()=>{if(live&&tvs.includes(tv)&&!tv.call&&tv.conn.open)callTV(tv)},2000);
   });
-  updateOverall();
+  renderTVs();
+}
+function renderTVs(){
+  $('tvCount').textContent='('+tvs.length+' من '+MAX+')';
+  $('multiNote').classList.toggle('hidden',tvs.length<2);
+  if(!tvs.length){$('tvList').innerHTML='<div class="tvrow">لا توجد شاشات بعد — افتح الموقع على التلفاز وأدخل الرمز</div>';return}
+  $('tvList').innerHTML=tvs.map((tv,i)=>{
+    let t,k;
+    if(!live){t='جاهزة — بانتظار بدء البث';k='ok'}
+    else if(tv.ok){t='الصورة تظهر عليها';k='ok'}
+    else if(tv.st==='failed'){t='تعذّر الربط بين الشبكتين';k='err'}
+    else if(tv.st==='disconnected'){t='ضعف في الاتصال…';k='err'}
+    else{t='جارٍ الربط…';k=''}
+    return '<div class="tvrow '+k+'"><b>شاشة '+(i+1)+'</b><span>'+t+'</span></div>';
+  }).join('');
 }
 function updateOverall(){
-  if(!live)return;
-  const act=rows.filter(x=>x.call).length, ok=rows.filter(x=>x.ok).length;
-  $('liveTag').classList.toggle('on',ok>0);
-  if(ok)pill($('sStatus'),act>1?'البث يظهر الآن على '+ok+' من '+act+' شاشات':'البث يظهر الآن على التلفاز','ok');
-  else pill($('sStatus'),act>1?'جارٍ الربط مع '+act+' شاشات…':'جارٍ الربط مع التلفاز…');
+  if(!sPeer||!sPeer.open)return;
+  const n=tvs.length, ok=tvs.filter(x=>x.ok).length;
+  $('liveTag').classList.toggle('on',live&&ok>0);
+  $('newRoom').disabled=live;
+  if(!live){
+    if(n)pill($('sStatus'),n===1?'شاشة واحدة متصلة — اضغط «ابدأ البث»':n+' شاشات متصلة — اضغط «ابدأ البث»','ok');
+    else pill($('sStatus'),'بانتظار الشاشات — أدخل الرمز على التلفاز');
+    return;
+  }
+  if(ok)pill($('sStatus'),n===1?'البث يظهر الآن على التلفاز':'البث يظهر الآن على '+ok+' من '+n+' شاشات','ok');
+  else if(n)pill($('sStatus'),'جارٍ الربط مع الشاشات…');
+  else pill($('sStatus'),'البث جاهز — بانتظار انضمام شاشة','ok');
 }
+$('newRoom').addEventListener('click',()=>{
+  if(live)return;
+  room=genCode();store.set('roomcode',room);setBig($('roomCode'),room);roomTries=0;openRoom();
+});
 
 for(const b of document.querySelectorAll('.src'))b.addEventListener('click',async()=>{
   if(b.disabled)return;
@@ -430,51 +523,16 @@ function showPreview(){
   $('prev').classList.toggle('hidden',file||!stream);
   $('empty').classList.toggle('hidden',file||!!stream);
 }
-function watchPC(call,cb){
-  let last='';const t=setInterval(()=>{
-    const pc=call.peerConnection;if(!pc)return;
-    const st=pc.connectionState||pc.iceConnectionState;
-    if(st!==last){last=st;cb(st)}
-    if(st==='closed')clearInterval(t);
-  },700);
-  call.on('close',()=>clearInterval(t));
-  return t;
-}
 async function startSend(){
   if(live)return;
-  let bad=null;const seen=new Set();
-  for(const r of rows){
-    const c=r.inp.value.trim().toUpperCase();rowStatus(r,'');
-    if(!c)continue;
-    if(c.length!==6){rowStatus(r,'أدخل الرمز المكوّن من 6 خانات','err');bad=bad||r;continue}
-    if(seen.has(c)){rowStatus(r,'هذا الرمز مكرر','err');bad=bad||r;continue}
-    seen.add(c);
-  }
-  if(bad){pill($('sStatus'),'صحّح الرموز المعلّمة','err');bad.inp.focus();return}
-  if(!seen.size){pill($('sStatus'),'أدخل رمز التلفاز المكوّن من 6 خانات','err');rows[0].inp.focus();return}
-  if(typeof Peer==='undefined'){pill($('sStatus'),'تعذّر تحميل مكتبة الاتصال — تحقق من الإنترنت','err');return}
-  store.set('lastcodes',JSON.stringify([...seen]));
+  if(!sPeer||!sPeer.open){pill($('sStatus'),'انتظر حتى يجهز الرمز ثم أعد المحاولة','err');if(!sPeer||sPeer.destroyed)openRoom();return}
   $('startBtn').disabled=true;
   try{stream=await getStream()}catch(e){pill($('sStatus'),errMsg(e),'err');$('startBtn').disabled=false;return}
   attachStream();
   live=true;keepAwake();
   $('startBtn').classList.add('hidden');$('startBtn').disabled=false;$('stopBtn').classList.remove('hidden');
-  pill($('sStatus'),seen.size>1?'جارٍ البحث عن '+seen.size+' شاشات…':'جارٍ البحث عن التلفاز…');
-  const p=new Peer(ICE);sPeer=p;
-  p.on('open',()=>{if(sPeer!==p)return;for(const r of rows)if(r.inp.value.length===6&&!r.call)connectRow(r)});
-  p.on('error',e=>{
-    if(sPeer!==p)return;
-    if(e.type==='peer-unavailable'){
-      const m=String(e.message||'');
-      const r=rows.find(x=>x.call&&m.includes(PREFIX+x.code));
-      if(r){closeRow(r);rowStatus(r,'لم يُعثر على هذا التلفاز — تأكد من الرمز وأن صفحة التلفاز مفتوحة','err')}
-      if(!rows.some(x=>x.call)){stopSend(true);pill($('sStatus'),rows.length>1?'لم يُعثر على أي تلفاز — تأكد من الرموز':'لم يُعثر على التلفاز — تأكد من الرمز وأن صفحة التلفاز مفتوحة','err')}
-      else updateOverall();
-      return;
-    }
-    const msg=['network','server-error','socket-error','socket-closed'].includes(e.type)?'مشكلة في الاتصال بالإنترنت':'خطأ: '+e.type;
-    stopSend(true);pill($('sStatus'),msg,'err');
-  });
+  for(const tv of tvs)callTV(tv);
+  renderTVs();updateOverall();
 }
 function attachStream(){
   if(src!=='file'){$('prev').srcObject=stream}
@@ -484,8 +542,8 @@ function attachStream(){
 }
 async function switchSource(){
   let ns;try{ns=await getStream()}catch(e){pill($('sStatus'),errMsg(e),'err');return}
-  for(const r of rows){
-    const pc=r.call&&r.call.peerConnection;if(!pc)continue;
+  for(const tv of tvs){
+    const pc=tv.call&&tv.call.peerConnection;if(!pc)continue;
     for(const kind of ['video','audio']){
       const nt=ns.getTracks().find(t=>t.kind===kind);
       const sender=pc.getSenders().find(s=>s.track&&s.track.kind===kind);
@@ -497,19 +555,25 @@ async function switchSource(){
 }
 function stopSend(silent){
   const wasLive=live;live=false;
-  for(const r of rows){closeRow(r);if(!r.st.classList.contains('err'))rowStatus(r,'')}
-  if(sPeer){const p=sPeer;sPeer=null;try{p.destroy()}catch(e){}}
+  for(const tv of tvs){closeCall(tv);try{tv.conn.send({t:'stopped'})}catch(e){}}
   if(stream){if(src!=='file')for(const t of stream.getTracks())t.stop();stream=null}
   if(src==='file')$('fileVid').pause();
   $('prev').srcObject=null;showPreview();
   $('liveTag').classList.remove('on');
   $('startBtn').classList.remove('hidden');$('stopBtn').classList.add('hidden');
   if(wake){try{wake.release()}catch(e){}wake=null}
-  if(!silent&&wasLive)pill($('sStatus'),'تم إيقاف البث');
+  renderTVs();updateOverall();
+  if(!silent&&wasLive)pill($('sStatus'),'تم إيقاف البث — الشاشات ما زالت متصلة','ok');
+}
+function leaveSend(){
+  stopSend(true);
+  for(const tv of tvs){try{tv.conn.close()}catch(e){}}
+  tvs=[];
+  if(sPeer){const p=sPeer;sPeer=null;try{p.destroy()}catch(e){}}
 }
 $('startBtn').addEventListener('click',startSend);
 $('stopBtn').addEventListener('click',()=>stopSend());
-window.addEventListener('beforeunload',()=>{stopSend(true);stopTV()});
+for(const ev of ['beforeunload','pagehide'])window.addEventListener(ev,()=>{leaveSend();stopTV()});
 
 /* ---------------- التثبيت كتطبيق ---------------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
@@ -539,14 +603,15 @@ window.addEventListener('appinstalled',()=>$('install').classList.add('hidden'))
 if(ios&&!standalone)showInstall('في Safari: اضغط زر المشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية».',false);
 
 /* ---------------- التوجيه ---------------- */
-function route(){
+function route(first){
   const h=location.hash.slice(1);
-  if(h==='tv'){stopSend(true);startTV()}
-  else if(h==='send'||h.startsWith('send-')){stopTV();startSendView(h.slice(5))}
-  else{stopSend(true);stopTV();show('home')}
+  if(h==='tv'||h.startsWith('tv-')){leaveSend();startTV(h.slice(3))}
+  else if(h==='send'||h.startsWith('send-')){stopTV();startSendView()}
+  else if(first===true&&store.get('role')==='tv'){history.replaceState(null,'','#tv');startTV()}
+  else{leaveSend();stopTV();show('home')}
 }
-window.addEventListener('hashchange',route);
-route();
+window.addEventListener('hashchange',()=>route());
+route(true);
 }
 </script>
 </body>

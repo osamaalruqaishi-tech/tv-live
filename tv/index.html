@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بث التلفاز</title>
+<script>
+  var c=(location.search||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,6);
+  location.replace('../#tv'+(c.length===6?'-'+c:''));
+</script>
+<meta http-equiv="refresh" content="0;url=../#tv">
+</head>
+<body style="background:#0c1118;color:#eef2f7;font-family:system-ui;text-align:center;padding-top:40vh">
+  <a href="../#tv" style="color:#ff4a1c">فتح وضع التلفاز</a>
+</body>
+</html>
