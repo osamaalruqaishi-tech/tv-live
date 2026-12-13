@@ -1,5 +1,5 @@
 // خدمة التطبيق: تحفظ واجهة الموقع ليفتح بسرعة، وتجلب أحدث نسخة عند توفر الإنترنت.
-const CACHE = 'tvlive-v6';
+const CACHE = 'tvlive-v7';
 const SHELL = ['./', './index.html', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const LIB = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 

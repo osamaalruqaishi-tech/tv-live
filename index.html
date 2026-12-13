@@ -95,6 +95,11 @@ select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line
 .row .btn{flex:1 1 160px}
 .prevbox{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
 .prevbox video{width:100%;height:100%;object-fit:contain;display:block}
+.zoom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;background:rgba(12,17,24,.78);border-radius:14px;padding:6px 8px;direction:ltr}
+.zoom button{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#151c27;font-size:24px;font-weight:800;line-height:1}
+.zoom input{flex:1;accent-color:var(--acc);height:44px}
+.zoom output{flex:none;min-width:58px;text-align:center;font-weight:800;cursor:pointer}
+.prevbox.zoomable{touch-action:none}
 .prevbox .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px}
 .live{position:absolute;top:12px;inset-inline-start:12px;background:var(--acc);color:#fff;font-weight:800;font-size:14px;padding:4px 12px;border-radius:8px;display:none}
 .live.on{display:block;animation:blink 1.6s infinite}
@@ -212,11 +217,17 @@ select{width:100%;min-height:48px;background:#0f151f;border:1px solid var(--line
         <div style="margin-top:16px"><span class="pill" id="sStatus">غير متصل</span></div>
         <p class="note" id="screenNote"></p>
       </div>
-      <div class="prevbox">
+      <div class="prevbox" id="prevbox">
         <video id="prev" autoplay playsinline muted class="hidden"></video>
         <video id="fileVid" playsinline controls loop class="hidden"></video>
         <div class="empty" id="empty">ستظهر هنا معاينة ما يُبث</div>
         <span class="live" id="liveTag">مباشر</span>
+        <div class="zoom hidden" id="zoomBar" title="قرّب بإصبعين على الصورة">
+          <button type="button" id="zoomOut" aria-label="تصغير">−</button>
+          <input type="range" id="zoomRange" min="1" max="4" step="0.1" value="1" aria-label="مستوى الزوم">
+          <button type="button" id="zoomIn" aria-label="تكبير">+</button>
+          <output id="zoomVal" title="اضغط للرجوع إلى 1×">1.0×</output>
+        </div>
       </div>
     </div>
   </div>
@@ -528,7 +539,7 @@ async function startSend(){
   if(!sPeer||!sPeer.open){pill($('sStatus'),'انتظر حتى يجهز الرمز ثم أعد المحاولة','err');if(!sPeer||sPeer.destroyed)openRoom();return}
   $('startBtn').disabled=true;
   try{stream=await getStream()}catch(e){pill($('sStatus'),errMsg(e),'err');$('startBtn').disabled=false;return}
-  attachStream();
+  attachStream();setupZoom();
   live=true;keepAwake();
   $('startBtn').classList.add('hidden');$('startBtn').disabled=false;$('stopBtn').classList.remove('hidden');
   for(const tv of tvs)callTV(tv);
@@ -550,12 +561,14 @@ async function switchSource(){
       if(nt&&sender){try{await sender.replaceTrack(nt)}catch(e){}}
     }
   }
-  const old=stream;stream=ns;attachStream();
+  resetZoom();
+  const old=stream;stream=ns;attachStream();setupZoom();
   if(old&&old!==ns)for(const t of old.getTracks())if(!ns.getTracks().includes(t))t.stop();
 }
 function stopSend(silent){
   const wasLive=live;live=false;
   for(const tv of tvs){closeCall(tv);try{tv.conn.send({t:'stopped'})}catch(e){}}
+  resetZoom();
   if(stream){if(src!=='file')for(const t of stream.getTracks())t.stop();stream=null}
   if(src==='file')$('fileVid').pause();
   $('prev').srcObject=null;showPreview();
@@ -571,6 +584,92 @@ function leaveSend(){
   tvs=[];
   if(sPeer){const p=sPeer;sPeer=null;try{p.destroy()}catch(e){}}
 }
+/* ---------------- الزوم ---------------- */
+let zMode=null, zoom=1, zMin=1, zMax=4, camTrack=null, zTrack=null, zVid=null, zCv=null, zRun=false;
+const isCam=()=>src==='environment'||src==='user';
+function setupZoom(){
+  resetZoom();
+  if(!stream||!isCam()){$('zoomBar').classList.add('hidden');return}
+  const vt=stream.getVideoTracks()[0];if(!vt)return;
+  camTrack=vt;
+  let caps={};try{caps=vt.getCapabilities?vt.getCapabilities():{}}catch(e){}
+  if(caps.zoom&&caps.zoom.max>caps.zoom.min){
+    zMode='hw';zMin=caps.zoom.min;zMax=Math.min(caps.zoom.max,10);
+    zoom=(vt.getSettings&&vt.getSettings().zoom)||zMin;
+  }else{zMode='sw';zMin=1;zMax=4;zoom=1}
+  const r=$('zoomRange');r.min=zMin;r.max=zMax;r.step=0.1;
+  $('zoomBar').classList.remove('hidden');$('prevbox').classList.add('zoomable');
+  showZoom();
+}
+function showZoom(){$('zoomRange').value=zoom;$('zoomVal').textContent=(zoom/zMin).toFixed(1)+'×'}
+async function setZoom(z){
+  if(!zMode||!stream)return;
+  z=Math.min(zMax,Math.max(zMin,Math.round(z*10)/10));
+  if(z===zoom)return;
+  zoom=z;showZoom();
+  if(zMode==='hw'){try{await camTrack.applyConstraints({advanced:[{zoom:z}]})}catch(e){}return}
+  if(z>1.001&&!zTrack)startDigital();
+  else if(z<=1.001&&zTrack)stopDigital(true);
+}
+function startDigital(){
+  const s=camTrack.getSettings?camTrack.getSettings():{};
+  zVid=document.createElement('video');zVid.muted=true;zVid.playsInline=true;
+  zVid.srcObject=new MediaStream([camTrack]);zVid.play().catch(()=>{});
+  zCv=document.createElement('canvas');
+  zCv.width=s.width||1280;zCv.height=s.height||720;
+  const g=zCv.getContext('2d');zRun=true;
+  const tick=()=>{
+    if(!zRun)return;
+    const w=zVid.videoWidth,h=zVid.videoHeight;
+    if(w&&h){
+      if(zCv.width!==w||zCv.height!==h){zCv.width=w;zCv.height=h}
+      const sw=w/zoom,sh=h/zoom;
+      g.drawImage(zVid,(w-sw)/2,(h-sh)/2,sw,sh,0,0,w,h);
+    }
+    if(zVid.requestVideoFrameCallback)zVid.requestVideoFrameCallback(tick);else requestAnimationFrame(tick);
+  };
+  if(zVid.requestVideoFrameCallback)zVid.requestVideoFrameCallback(tick);else requestAnimationFrame(tick);
+  if(!zCv.captureStream){zRun=false;zMode=null;$('zoomBar').classList.add('hidden');return}
+  zTrack=zCv.captureStream(30).getVideoTracks()[0];
+  swapVideo(zTrack);
+}
+function stopDigital(restore){
+  zRun=false;
+  if(restore&&camTrack)swapVideo(camTrack);
+  if(zTrack){zTrack.stop();zTrack=null}
+  if(zVid){zVid.srcObject=null;zVid=null}
+  zCv=null;
+}
+function swapVideo(nt){
+  const old=stream.getVideoTracks()[0];if(old===nt)return;
+  if(old)stream.removeTrack(old);stream.addTrack(nt);
+  for(const tv of tvs){
+    const pc=tv.call&&tv.call.peerConnection;if(!pc)continue;
+    const sender=pc.getSenders().find(x=>x.track&&x.track.kind==='video');
+    if(sender)sender.replaceTrack(nt).catch(()=>{});
+  }
+  $('prev').srcObject=stream;
+}
+function resetZoom(){
+  stopDigital(false);
+  if(camTrack&&stream&&!stream.getTracks().includes(camTrack))camTrack.stop();
+  camTrack=null;zMode=null;zoom=1;
+  $('zoomBar').classList.add('hidden');$('prevbox').classList.remove('zoomable');
+}
+$('zoomRange').addEventListener('input',e=>setZoom(parseFloat(e.target.value)));
+$('zoomIn').addEventListener('click',()=>setZoom(zoom+(zMax-zMin)/10));
+$('zoomOut').addEventListener('click',()=>setZoom(zoom-(zMax-zMin)/10));
+$('zoomVal').addEventListener('click',()=>setZoom(zMin));
+{
+  const pts=new Map();let d0=0,z0=1;
+  const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+  const box=$('prevbox');
+  box.addEventListener('pointerdown',e=>{if(!zMode)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){d0=dist();z0=zoom}});
+  box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&d0>10)setZoom(z0*dist()/d0)});
+  for(const ev of ['pointerup','pointercancel','pointerleave'])box.addEventListener(ev,e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0});
+  box.addEventListener('wheel',e=>{if(!zMode)return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.1:1/1.1))},{passive:false});
+}
+
 $('startBtn').addEventListener('click',startSend);
 $('stopBtn').addEventListener('click',()=>stopSend());
 for(const ev of ['beforeunload','pagehide'])window.addEventListener(ev,()=>{leaveSend();stopTV()});
