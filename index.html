@@ -385,7 +385,7 @@ function tvUrl(){
 }
 function startSendView(){
   show('send');
-  $('tvUrl').textContent=tvUrl().replace(/^https?:\/\//,'');
+  $('tvUrl').textContent=/github\.io$/.test(location.hostname)?'is.gd/tvbath':tvUrl().replace(/^https?:\/\//,'');
   room=clean(store.get('roomcode'));
   if(room.length!==6){room=genCode();store.set('roomcode',room)}
   setBig($('roomCode'),room);
