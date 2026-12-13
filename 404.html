@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بث التلفاز</title>
+<script>
+  // أي رابط خطأ داخل الموقع (حروف كبيرة، شرطة ناقصة، رمز في آخر الرابط…) يُحوَّل إلى المكان الصحيح.
+  (function(){
+    var parts=location.pathname.split('/').filter(function(x){return x});
+    var base='/'+(parts[0]||'tv-live')+'/';
+    if(parts[0]&&parts[0].toLowerCase().replace(/[^a-z]/g,'')!=='tvlive')base='/tv-live/';
+    var rest=parts.slice(1).join('').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    var q=(location.search||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    var target=base;
+    if(rest.indexOf('TV')===0){
+      var code=(rest.slice(2)||q).slice(0,6);
+      target=base+'#tv'+(code.length===6?'-'+code:'');
+    }else if(rest.indexOf('SEND')===0){target=base+'#send'}
+    location.replace(target);
+  })();
+</script>
+<meta http-equiv="refresh" content="1;url=/tv-live/">
+</head>
+<body style="background:#0c1118;color:#eef2f7;font-family:system-ui,sans-serif;text-align:center;padding-top:35vh">
+  <p>جارٍ فتح الموقع…</p>
+  <a href="/tv-live/#tv" style="color:#ff4a1c;font-size:22px">فتح وضع التلفاز</a>
+</body>
+</html>

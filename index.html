@@ -604,7 +604,7 @@ if(ios&&!standalone)showInstall('في Safari: اضغط زر المشاركة ⬆
 
 /* ---------------- التوجيه ---------------- */
 function route(first){
-  const h=location.hash.slice(1);
+  const h=location.hash.slice(1).toLowerCase();
   if(h==='tv'||h.startsWith('tv-')){leaveSend();startTV(h.slice(3))}
   else if(h==='send'||h.startsWith('send-')){stopTV();startSendView()}
   else if(first===true&&store.get('role')==='tv'){history.replaceState(null,'','#tv');startTV()}
